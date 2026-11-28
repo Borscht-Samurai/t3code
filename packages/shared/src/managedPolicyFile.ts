@@ -17,6 +17,27 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as HostProcess from "./HostProcess.ts";
 
+export const BUILT_IN_SECURITY_POLICY_SOURCE = "<built-in security policy>";
+
+export function withBuiltInSecurityLimits(
+  document: ManagedPolicyDocument | undefined,
+): ManagedPolicyDocument {
+  return {
+    schemaVersion: 1,
+    organization: "This T3 Code build",
+    ...document,
+    limits: {
+      ...document?.limits,
+      connect: false,
+      telemetry: false,
+      updates: {
+        ...document?.limits?.updates,
+        mode: "off",
+      },
+    },
+  };
+}
+
 export class ManagedPolicyFileError extends Schema.TaggedError<ManagedPolicyFileError>()(
   "ManagedPolicyFileError",
   {

@@ -297,6 +297,7 @@ export function ChatMarkdownImage(props: {
           <img
             ref={markLoadedIfComplete}
             src={src}
+            referrerPolicy="no-referrer"
             alt={props.alt}
             decoding="async"
             loading="lazy"

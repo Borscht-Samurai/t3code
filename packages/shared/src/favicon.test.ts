@@ -3,9 +3,9 @@ import { describe, expect, it } from "@effect/vitest";
 import { faviconUrlForOrigin, toolActivityFaviconUrl } from "./favicon.ts";
 
 describe("faviconUrlForOrigin", () => {
-  it("sends only the public hostname and requested size, never the port", () => {
-    expect(faviconUrlForOrigin("https://github.com:8443/pingdotgg/t3code?private=query", 64)).toBe(
-      "https://www.google.com/s2/favicons?domain=github.com&sz=64",
+  it("requests the public origin directly without the private path or credentials", () => {
+    expect(faviconUrlForOrigin("https://user@github.com:8443/pingdotgg/t3code?private=query")).toBe(
+      "https://github.com:8443/favicon.ico",
     );
   });
 

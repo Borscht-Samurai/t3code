@@ -39,6 +39,8 @@ It works with Claude Code, Codex, Cursor, OpenCode, Grok Build, Antigravity, Kir
 
 ## Install
 
+This fork disables T3 Connect, product analytics, and built-in app and server updates. New threads default to **Supervised**, and LAN access requires opting in. Build this checkout using the [development and desktop packaging instructions](./docs/operations/00_development.md). The downloads and commands below install upstream releases.
+
 ### Desktop app
 
 [Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:

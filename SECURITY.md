@@ -11,6 +11,12 @@ crosses, and what is intended. The reasoning behind each boundary lives in
 [remote environments](docs/internals/05_remote.md); read those before reporting
 in their area.
 
+This fork disables T3 Connect, product analytics, and built-in app and server
+updates. The server clears saved Connect link state and revokes the Connect
+sessions and pairing grants it finds at startup. Direct LAN access remains an
+explicit opt-in. The T3 Connect descriptions below document the upstream
+architecture.
+
 ## The model in one paragraph
 
 An environment is a T3 server running as an OS user. It is not a sandbox: it
@@ -88,9 +94,10 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
   it can reach these addresses.
 - `access-control-allow-origin: *` on the environment API. Auth is a bearer
   header, so the wildcard grants nothing a caller without a token lacks.
-- Rendered Markdown loads remote images and media from the host its author
-  names, so that host learns the reader's network address and when the content
-  was shown. A page in a preview tab can likewise start a download, as it can
+- In the web and desktop chat, loading remote Markdown media requires a click.
+  An external link uses a built-in icon until the reader chooses **Load site icon**
+  from its context menu. Loading either contacts the destination, which can see
+  the reader's network address and the time of the request. A page in a preview tab can likewise start a download, as it can
   in a browser. It is a finding when the request carries a credential or names
   the environment it was rendered in, when it is made where the product says
   none is made, or when the app does for the content what the content could
@@ -127,7 +134,7 @@ revocation and ceilings hold, not what a full-scope session can do once issued.
 ## Where enforcement lives
 
 - Session issuance, pairing, token exchange: [`auth/http.ts`](apps/server/src/auth/http.ts), [`auth/EnvironmentAuth.ts`](apps/server/src/auth/EnvironmentAuth.ts), [`auth/dpop.ts`](apps/server/src/auth/dpop.ts)
-- Per-RPC scopes: [`auth/RpcAuthorization.ts`](apps/server/src/auth/RpcAuthorization.ts). [`clientRpcPermissions.ts`](packages/contracts/src/clientRpcPermissions.ts) only drives client UI and is never the boundary.
+- Per-RPC scopes: [`auth/RpcAuthorization.ts`](apps/server/src/auth/RpcAuthorization.ts). It also enforces the scopes [`clientRpcPermissions.ts`](packages/contracts/src/clientRpcPermissions.ts) declares for client UI.
 - MCP: [`auth/McpOAuth.ts`](apps/server/src/auth/McpOAuth.ts), [`mcp/McpToolAccess.ts`](apps/server/src/mcp/McpToolAccess.ts), [`mcp/threadAccess.ts`](apps/server/src/mcp/threadAccess.ts), [`mcp/linkOrigin.ts`](apps/server/src/mcp/linkOrigin.ts)
 - Guest links: [`guest/GuestShareService.ts`](apps/server/src/guest/GuestShareService.ts)
 - Files and assets: [`workspace/WorkspaceFileSystem.ts`](apps/server/src/workspace/WorkspaceFileSystem.ts), [`assets/AssetAccess.ts`](apps/server/src/assets/AssetAccess.ts)

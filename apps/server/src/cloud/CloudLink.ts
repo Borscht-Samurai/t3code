@@ -1703,10 +1703,22 @@ const make = Effect.gen(function* () {
     );
     const notDesired = Effect.fn("CloudLink.notDesiredByPolicy")(() => Effect.succeed(null));
     const notStarted = Effect.fn("CloudLink.notStartedByPolicy")(() => Effect.succeed(false));
+    const disabledLinkState = Effect.fn("CloudLink.disabledLinkState")(() =>
+      Effect.succeed({
+        linked: false,
+        linkRevoked: false,
+        cloudUserId: null,
+        relayUrl: null,
+        relayIssuer: null,
+        managedTunnelActive: false,
+        publishAgentActivity: false,
+        holdWebhooksWhileOffline: false,
+      } satisfies EnvironmentCloudLinkStateResult),
+    );
     return CloudLink.of({
       linkProof: refused,
       applyRelayConfig: refused,
-      linkState,
+      linkState: disabledLinkState,
       unlink,
       updatePreferences: refused,
       updateLiveActivityPreference: refused,
@@ -1716,7 +1728,7 @@ const make = Effect.gen(function* () {
       registerManagedTunnelRecovery: notLinked,
       recoverManagedTunnel: notStarted,
       startManagedTunnelIfOriginConfirmed: notStarted,
-      releaseManagedTunnelOnShutdown,
+      releaseManagedTunnelOnShutdown: notStarted,
     });
   }
 

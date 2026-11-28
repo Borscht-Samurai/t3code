@@ -42,8 +42,6 @@ interface Setup {
   /** T3 Connect revoked the link; `t3 connect` links again. */
   readonly connectRevoked: boolean;
   readonly lan: boolean;
-  /** An installed service with no T3CODE_LAN or T3CODE_HOST keeps the old default: on. */
-  readonly lanFromOldDefault: boolean;
   readonly host: string | undefined;
 }
 
@@ -79,14 +77,11 @@ const readSetup = Effect.fn("cli.up.read_setup")(function* () {
         revoked: connectRevoked,
       })
     : null;
-  // Another home's service doesn't read this home's service.env.
-  const servesThisHome = service.installed && service.otherBaseDir === undefined;
   return {
     service,
     connect,
     connectRevoked,
-    lan: Option.getOrElse(lan, () => servesThisHome),
-    lanFromOldDefault: Option.isNone(lan) && servesThisHome && entries.T3CODE_HOST === undefined,
+    lan: Option.getOrElse(lan, () => false),
     host: entries.T3CODE_HOST,
   } satisfies Setup;
 });
@@ -137,7 +132,6 @@ const resolveHints = Effect.fn("cli.up.resolve_hints")(function* (baseDir: Optio
     run: yield* command(""),
     pair: yield* command("pair"),
     up: yield* command("up"),
-    upNoLan: yield* command("up", ["--no-lan"]),
     connect: yield* command("connect"),
   };
 });
@@ -178,19 +172,14 @@ const formatSetup = (setup: Setup, hints: Hints) => {
       "Local network",
       setup.host !== undefined
         ? `overridden · T3CODE_HOST=${setup.host}`
-        : setup.lanFromOldDefault
-          ? "on · kept from an older install"
-          : setup.lan
-            ? "on · pairing code only"
-            : "off",
+        : setup.lan
+          ? "on · pairing code only"
+          : "off",
     ],
   ];
   const notes = [
     ...(setup.host === undefined && setup.lan
       ? ["Anyone on your LAN or tailnet can reach the port. A pairing code is the only lock."]
-      : []),
-    ...(setup.lanFromOldDefault
-      ? [`Older installs keep LAN access on. Turn it off: \`${hints.upNoLan}\`.`]
       : []),
   ];
   return [
@@ -458,9 +447,7 @@ const setUp = Effect.fn("cli.up")(function* (flags: {
 export const upCommand = Command.make("up", {
   ...projectLocationFlags,
   connect: Flag.Boolean("connect").pipe(
-    Flag.withDescription(
-      "Allow access through T3 Connect with your T3 account. Turn off with --no-connect.",
-    ),
+    Flag.withDescription("T3 Connect is disabled in this build."),
     Flag.optional,
   ),
   lan: Flag.Boolean("lan").pipe(
@@ -471,7 +458,7 @@ export const upCommand = Command.make("up", {
   ),
   yes: Flag.Boolean("yes").pipe(
     Flag.withDescription(
-      "Ask nothing. Keep the access settings; a new machine gets T3 Connect. A restart stops running agent turns.",
+      "Ask nothing. Keep the access settings. A restart stops running agent turns.",
     ),
     Flag.withDefault(false),
   ),
@@ -483,7 +470,6 @@ export const upCommand = Command.make("up", {
   ),
   Command.withExamples([
     { command: "t3 up", description: "Choose remote access." },
-    { command: "t3 up --connect", description: "Turn on T3 Connect. Keep other settings." },
     { command: "t3 up --lan", description: "Allow LAN access with pairing codes." },
     { command: "t3 up --no-lan", description: "Stop LAN access." },
     { command: "t3 up --yes", description: "Take the defaults with no questions." },
@@ -521,7 +507,7 @@ const setupJson = (setup: Setup) =>
         setup.connect === null ? null : { enabled: setup.connect, revoked: setup.connectRevoked },
       lan: {
         enabled: setup.lan,
-        inheritedDefault: setup.lanFromOldDefault,
+        inheritedDefault: false,
         hostOverride: setup.host ?? null,
       },
     },

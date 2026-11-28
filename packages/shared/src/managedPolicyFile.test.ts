@@ -16,11 +16,42 @@ import {
   type RegistryKey,
   WINDOWS_POLICY_KEY,
   layerWindowsRegistry,
+  withBuiltInSecurityLimits,
   WindowsRegistry,
   WindowsRegistryError,
 } from "./managedPolicyFile.ts";
 
 const policy = JSON.stringify({ schemaVersion: 1, organization: "Example Corp" });
+
+it("enforces the built-in limits with or without an administrator policy", () => {
+  assert.deepEqual(withBuiltInSecurityLimits(undefined).limits, {
+    connect: false,
+    telemetry: false,
+    updates: { mode: "off" },
+  });
+  assert.deepEqual(
+    withBuiltInSecurityLimits({
+      schemaVersion: 1,
+      organization: "Example Corp",
+      limits: {
+        clients: ["desktop"],
+        connect: true,
+        telemetry: true,
+        updates: { mode: "auto", allowNightly: false },
+      },
+    }),
+    {
+      schemaVersion: 1,
+      organization: "Example Corp",
+      limits: {
+        clients: ["desktop"],
+        connect: false,
+        telemetry: false,
+        updates: { mode: "off", allowNightly: false },
+      },
+    },
+  );
+});
 
 /** What a command prints and exits with. */
 type Result = { readonly stdout: string; readonly exitCode: number };

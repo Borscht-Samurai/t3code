@@ -45,25 +45,24 @@ import { connectCommand, statusCommand, upCommand } from "./cli/up.ts";
 
 const layerCliRuntime = Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer);
 
-const connectPublicConfigMissingMessage =
-  "T3 Connect commands are unavailable: this build is missing T3 Connect public configuration.";
+const connectDisabledMessage = "T3 Connect is disabled in this build.";
 
-class ConnectPublicConfigMissingError extends CliError.UserError {
+class ConnectDisabledError extends CliError.UserError {
   override get message() {
-    return connectPublicConfigMissingMessage;
+    return connectDisabledMessage;
   }
 }
 
 const connectUnavailableCommand = Command.make("connect", {
   command: Argument.String("command").pipe(Argument.variadic),
 }).pipe(
-  Command.withDescription("T3 Connect is unavailable in builds without public configuration."),
+  Command.withDescription(connectDisabledMessage),
   Command.unlisted,
   Command.withHandler(() =>
     Effect.fail(
       new CliError.ShowHelp({
         commandPath: ["t3", "connect"],
-        errors: [new ConnectPublicConfigMissingError({ cause: connectPublicConfigMissingMessage })],
+        errors: [new ConnectDisabledError({ cause: connectDisabledMessage })],
       }),
     ),
   ),

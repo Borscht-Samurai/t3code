@@ -4,6 +4,7 @@ import { msg } from "gt-react";
 import { m } from "../../i18n/messages";
 
 type ExternalLinkContextMenuAction =
+  | "load-site-icon"
   | "open-in-preview"
   | "open-external"
   | "copy-link"
@@ -24,7 +25,10 @@ const FAILURE_OPERATION_BY_ACTION = {
   "copy-link": "copy-link",
   "link-to-thread": "link-pull-request-to-thread",
   "unlink-from-thread": "unlink-pull-request-from-thread",
-} as const satisfies Record<ExternalLinkContextMenuAction, ExternalLinkContextMenuFailureOperation>;
+} as const satisfies Record<
+  Exclude<ExternalLinkContextMenuAction, "load-site-icon">,
+  ExternalLinkContextMenuFailureOperation
+>;
 
 const EXTERNAL_LINK_CONTEXT_MENU_ITEMS = [
   { id: "open-in-preview", label: msg("Open in integrated browser") },
@@ -34,13 +38,17 @@ const EXTERNAL_LINK_CONTEXT_MENU_ITEMS = [
 
 function externalLinkContextMenuItems(options: {
   readonly canOpenInPreview: boolean;
+  readonly canLoadSiteIcon: boolean;
   readonly threadLinkAction?: "link-to-thread" | "unlink-from-thread" | undefined;
 }): readonly ContextMenuItem<ExternalLinkContextMenuAction>[] {
-  const items = (
+  const items: ContextMenuItem<ExternalLinkContextMenuAction>[] = (
     options.canOpenInPreview
       ? EXTERNAL_LINK_CONTEXT_MENU_ITEMS
       : EXTERNAL_LINK_CONTEXT_MENU_ITEMS.filter((item) => item.id !== "open-in-preview")
   ).map((item) => ({ id: item.id, label: m(item.label) }));
+  if (options.canLoadSiteIcon) {
+    items.push({ id: "load-site-icon", label: m(msg("Load site icon")) });
+  }
   if (options.threadLinkAction === undefined) return items;
   return [
     {
@@ -56,6 +64,7 @@ function externalLinkContextMenuItems(options: {
 
 interface ShowExternalLinkContextMenuOptions {
   readonly href: string;
+  readonly loadSiteIcon?: () => void;
   readonly position: { readonly x: number; readonly y: number };
   readonly canOpenInPreview?: boolean;
   readonly threadLinkAction?: "link-to-thread" | "unlink-from-thread" | undefined;
@@ -96,6 +105,7 @@ export async function showExternalLinkContextMenu({
   href,
   position,
   canOpenInPreview = true,
+  loadSiteIcon,
   threadLinkAction,
   showContextMenu,
   openInPreview,
@@ -107,11 +117,20 @@ export async function showExternalLinkContextMenu({
   let action: ExternalLinkContextMenuAction | null;
   try {
     action = await showContextMenu(
-      externalLinkContextMenuItems({ canOpenInPreview, threadLinkAction }),
+      externalLinkContextMenuItems({
+        canOpenInPreview,
+        threadLinkAction,
+        canLoadSiteIcon: !!loadSiteIcon,
+      }),
       position,
     );
   } catch (cause) {
     reportFailure("show-link-context-menu", cause);
+    return;
+  }
+
+  if (action === "load-site-icon") {
+    loadSiteIcon?.();
     return;
   }
 

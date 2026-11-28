@@ -1,5 +1,9 @@
 # T3 Connect
 
+This fork disables T3 Connect in built client and server runtimes. The server
+clears saved link state and revokes Connect sessions and unredeemed pairing
+grants at startup. The following sections describe the upstream protocol.
+
 T3 Connect uses Clerk for cloud identity. The relay manages environment links, bootstrap
 credentials, and managed tunnel allocations. Regular HTTP and WebSocket traffic goes directly from
 clients to the environment's tunnel hostname—the relay Worker is not in the data path.

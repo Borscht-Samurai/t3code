@@ -87,26 +87,16 @@ export function ToolActivityIconView(props: {
   if (!props.icon) {
     return <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />;
   }
-  if (props.icon._tag === "website") {
-    const src = toolActivityFaviconUrl(props.icon, resolvedTheme, 32);
-    return src ? (
-      <ToolActivityImageIcon
-        key={src}
-        cacheKey={src}
-        src={src}
-        fallbackName={props.fallbackName}
-        className={props.className}
-        muted={props.muted}
-      />
-    ) : (
-      <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />
-    );
-  }
-  if (props.icon._tag === "themed-logo") {
+  if (props.icon._tag === "website" || props.icon._tag === "themed-logo") {
     const src =
-      resolvedTheme === "dark"
-        ? (props.icon.logoUrlDark ?? props.icon.logoUrl)
-        : props.icon.logoUrl;
+      props.icon._tag === "website"
+        ? toolActivityFaviconUrl(props.icon, resolvedTheme, 32)
+        : resolvedTheme === "dark"
+          ? (props.icon.logoUrlDark ?? props.icon.logoUrl)
+          : props.icon.logoUrl;
+    if (!src?.startsWith("data:image/")) {
+      return <WorkEntryIcon name={props.fallbackName} className={fallbackClassName} />;
+    }
     return (
       <ToolActivityImageIcon
         key={src}

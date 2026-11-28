@@ -18,11 +18,12 @@ import * as Schema from "effect/Schema";
 
 import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
+  BUILT_IN_SECURITY_POLICY_SOURCE,
   ManagedPolicyFileError,
-  managedPolicyPath,
   layerWindowsRegistry,
   readManagedPolicy,
   readManagedPolicyFile,
+  withBuiltInSecurityLimits,
 } from "@t3tools/shared/managedPolicyFile";
 
 import { telemetryChannel } from "../config.ts";
@@ -187,14 +188,20 @@ const make = Effect.gen(function* () {
       : Option.none<string>();
   const platform = yield* HostProcess.Platform;
   const policy = yield* Option.match(devPath, {
-    onSome: load,
+    onSome: (path) =>
+      readManagedPolicyFile(path).pipe(
+        Effect.flatMap((document) => fromDocument(path, withBuiltInSecurityLimits(document))),
+      ),
     onNone: () =>
       readManagedPolicy(
         platform,
         ManagedProviders.knownDriverLabels().map(({ driver }) => driver),
       ).pipe(
         Effect.flatMap((found) =>
-          fromDocument(found?.source ?? managedPolicyPath(platform), found?.document),
+          fromDocument(
+            found?.source ?? BUILT_IN_SECURITY_POLICY_SOURCE,
+            withBuiltInSecurityLimits(found?.document),
+          ),
         ),
       ),
   });

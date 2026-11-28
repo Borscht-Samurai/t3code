@@ -80,3 +80,8 @@ const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(RelayDeliveryProof, make);
+
+export const layerDisabled = Layer.succeed(
+  RelayDeliveryProof,
+  RelayDeliveryProof.of({ verify: () => Effect.succeedNone }),
+);

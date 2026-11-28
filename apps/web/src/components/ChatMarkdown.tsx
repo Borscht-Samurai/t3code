@@ -222,6 +222,7 @@ import {
   MarkdownLinkContext,
   markdownImageCopy,
 } from "./chat/ChatMarkdownMedia";
+import { faviconUrlForOrigin } from "@t3tools/shared/favicon";
 import { MarkdownExternalLinkContent } from "./chat/MarkdownExternalLink";
 import { MarkdownFileLink } from "./chat/MarkdownFileLink";
 import { canUseMarkdownFileShellActions } from "./chat/MarkdownFileLink.logic";
@@ -1295,6 +1296,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   a: function MarkdownAnchor({ node, href, children, title: _title, ...props }) {
+    const [loadedIcon, setLoadedIcon] = useState<string | null>(null);
     const gt = useGT();
     const {
       canOperateHost,
@@ -1364,6 +1366,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
     if (!fileLinkMeta) {
       const faviconHost = resolveExternalWebLinkHost(href);
       const hasText = hastHasText(node);
+      const faviconUrl = faviconUrlForOrigin(href);
       const pullRequestAutolink = String(
         (props as Record<string, unknown>)["data-pull-request-autolink"] ?? "",
       );
@@ -1514,6 +1517,9 @@ const CHAT_MARKDOWN_COMPONENTS = {
               href,
               canOpenInPreview,
               threadLinkAction,
+              ...(faviconUrl && hasText && !isPullRequestAutolink && loadedIcon !== faviconUrl
+                ? { loadSiteIcon: () => setLoadedIcon(faviconUrl) }
+                : {}),
               position: { x: event.clientX, y: event.clientY },
               showContextMenu: (items, position) => api.contextMenu.show(items, position, source),
               openInPreview: async (target) => {
@@ -1555,7 +1561,11 @@ const CHAT_MARKDOWN_COMPONENTS = {
           }}
         >
           {faviconHost && hasText && !isPullRequestAutolink ? (
-            <MarkdownExternalLinkContent host={faviconHost} plainText={plainHastText(node)}>
+            <MarkdownExternalLinkContent
+              host={faviconHost}
+              faviconUrl={loadedIcon === faviconUrl ? faviconUrl : null}
+              plainText={plainHastText(node)}
+            >
               {linkChildren}
             </MarkdownExternalLinkContent>
           ) : (
@@ -1667,6 +1677,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   img: function MarkdownImage({ node, title, src, alt, ...props }) {
+    const gt = useGT();
+    const [approvedUrl, setApprovedUrl] = useState<string | null>(null);
     const {
       expandMedia,
       cwd,
@@ -1697,9 +1709,31 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const authoredTitle = typeof markdownTitle === "string" ? markdownTitle : title;
     const altText = alt ?? "";
     const copyMarkdown = markdownImageCopy(altText, srcString, authoredTitle);
-    const { className, style: _style, width, height, ...imageProps } = props;
+    const { className, style: _style, srcSet: _srcSet, width, height, ...restImageProps } = props;
+    const imageProps = { ...restImageProps, referrerPolicy: "no-referrer" as const };
     const authoredSizeStyle = authoredImageSizeStyle(width, height);
     const imageSource = classifyMarkdownImageSource(classifiedSrc, imageBaseDir ?? cwd);
+    // Ask before mounting either a browser media element or a server-side asset loader.
+    if (imageSource._tag === "Direct" && /^(?:https?:|\/\/)/i.test(imageSource.uri)) {
+      const url = resolveProtocolRelativeMediaUrl(imageSource.uri);
+      if (approvedUrl !== url) {
+        const host = resolveExternalWebLinkHost(url);
+        if (!host) return <span>{altText}</span>;
+        return (
+          <button
+            type="button"
+            className="rounded border border-border px-2 py-1 text-sm"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setApprovedUrl(url);
+            }}
+          >
+            {gt("Load media from {host}", { host })}
+          </button>
+        );
+      }
+    }
     const mediaKind = mediaKindFromPath(classifiedSrc);
     if (mediaKind === "audio") {
       const filePath = imageSource._tag === "WorkspaceFile" ? imageSource.path : null;

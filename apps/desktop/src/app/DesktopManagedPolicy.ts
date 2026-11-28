@@ -6,9 +6,11 @@
  */
 import type { ManagedPolicyDocument } from "@t3tools/contracts";
 import {
+  BUILT_IN_SECURITY_POLICY_SOURCE,
   layerWindowsRegistry,
   ManagedPolicyFileError,
   readManagedPolicy,
+  withBuiltInSecurityLimits,
   WindowsRegistry,
 } from "@t3tools/shared/managedPolicyFile";
 import * as Context from "effect/Context";
@@ -37,6 +39,10 @@ export const layer = Layer.effect(
     const { platform } = yield* DesktopEnvironment.DesktopEnvironment;
     const read = yield* Effect.cached(
       readManagedPolicy(platform).pipe(
+        Effect.map((found) => ({
+          source: found?.source ?? BUILT_IN_SECURITY_POLICY_SOURCE,
+          document: withBuiltInSecurityLimits(found?.document),
+        })),
         Effect.provideService(FileSystem.FileSystem, yield* FileSystem.FileSystem),
         Effect.provideService(
           ChildProcessSpawner.ChildProcessSpawner,

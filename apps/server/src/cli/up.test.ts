@@ -289,10 +289,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       label: "status hints keep the caller's --base-dir",
       installed: true,
       reportStatus: true,
-      prints: [
-        "Turn it off: `t3 up --base-dir <baseDir> --no-lan`.",
-        "Change access: `t3 up --base-dir <baseDir>`.",
-      ],
+      prints: ["Change access: `t3 up --base-dir <baseDir>`."],
       env: "",
       args: [],
       installs: 0,
@@ -322,13 +319,13 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer, NetService.layer))
       envAfter: "T3CODE_LAN=true\n",
     },
     {
-      label: "the old default is kept",
+      label: "keeps a service with no explicit LAN choice local",
       installed: true,
       env: "",
       args: ["--yes"],
       installs: 0,
       restarts: 0,
-      envAfter: "T3CODE_LAN=true\n",
+      envAfter: "T3CODE_LAN=false\n",
     },
   ])("keeps service changes and access settings consistent: $label", (input) =>
     Effect.gen(function* () {
