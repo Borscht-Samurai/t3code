@@ -9,6 +9,7 @@ import * as Stream from "effect/Stream";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { type ClaudeSettings, TextGenerationError } from "@t3tools/contracts";
+import { imageMimeTypeFromBytes } from "@t3tools/shared/image";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
 import { deepMerge } from "@t3tools/shared/Struct";
 
@@ -137,7 +138,11 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const serverConfig = yield* ServerConfig.ServerConfig;
-  const claudeEnvironment = yield* makeClaudeEnvironment(claudeSettings, environment);
+  const claudeEnvironment = {
+    ...(yield* makeClaudeEnvironment(claudeSettings, environment)),
+    // Headless Claude would trust the project and run its settings' helper commands unasked.
+    CLAUDE_CODE_IGNORE_PERSISTED_TRUST: "1",
+  };
   const scopedModelCatalog = modelCatalog.pipe(
     Effect.map((catalog) => scopeClaudeModelCatalog(catalog, claudeSettings.customModels)),
   );
@@ -197,7 +202,7 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
         type: "image",
         source: {
           type: "base64",
-          media_type: attachment.mimeType,
+          media_type: imageMimeTypeFromBytes(bytes) ?? attachment.mimeType,
           data: Buffer.from(bytes).toString("base64"),
         },
       });
@@ -218,15 +223,16 @@ export const makeClaudeTextGeneration = Effect.fn("makeClaudeTextGeneration")(fu
     TextGenerationError,
     S["DecodingServices"] | Scope.Scope
   > {
+    // One fixed folder: Claude Code keeps a ~/.claude/projects entry for every cwd it runs in.
+    const titleDirectory = path.join(serverConfig.providerStatusCacheDir, "claude-title");
     const workingDirectory =
       operation === "generateThreadTitle"
-        ? yield* fileSystem
-            .makeTempDirectoryScoped({ prefix: "t3code-claude-title-" })
-            .pipe(
-              Effect.mapError((cause) =>
-                normalizeCliError("claude", operation, cause, "Failed to create title directory"),
-              ),
-            )
+        ? yield* fileSystem.makeDirectory(titleDirectory, { recursive: true }).pipe(
+            Effect.as(titleDirectory),
+            Effect.mapError((cause) =>
+              normalizeCliError("claude", operation, cause, "Failed to create title directory"),
+            ),
+          )
         : cwd;
     const catalog = yield* routeModelCatalog(yield* scopedModelCatalog, workingDirectory);
     const resolvedModelSelection = {

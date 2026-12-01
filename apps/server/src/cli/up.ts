@@ -177,11 +177,10 @@ const formatSetup = (setup: Setup, hints: Hints) => {
           : "off",
     ],
   ];
-  const notes = [
-    ...(setup.host === undefined && setup.lan
+  const notes =
+    setup.host === undefined && setup.lan
       ? ["Anyone on your LAN or tailnet can reach the port. A pairing code is the only lock."]
-      : []),
-  ];
+      : [];
   return [
     ...rows.map(([label, value]) => `  ${label.padEnd(15)}${value}`),
     ...(notes.length === 0 ? [] : ["", ...notes]),

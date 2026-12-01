@@ -351,4 +351,40 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("ServerEnvironmen
       }).pipe(Effect.provide(layerTest));
     }),
   );
+
+  it.effect("does not read relay secrets when answering the environment descriptor", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const baseDir = yield* fileSystem.makeTempDirectoryScoped({
+        prefix: "t3-server-environment-relay-secrets-test-",
+      });
+      let reads = 0;
+      const layerCountingSecretStore = Layer.effect(
+        ServerSecretStore.ServerSecretStore,
+        Effect.map(ServerSecretStore.ServerSecretStore, (secrets) =>
+          ServerSecretStore.ServerSecretStore.of({
+            ...secrets,
+            get: (name) =>
+              Effect.sync(() => {
+                reads++;
+              }).pipe(Effect.andThen(secrets.get(name))),
+          }),
+        ),
+      ).pipe(Layer.provide(ServerSecretStore.layer));
+
+      yield* Effect.gen(function* () {
+        const serverEnvironment = yield* ServerEnvironment.ServerEnvironment;
+        const descriptor = yield* serverEnvironment.getDescriptor;
+        expect(descriptor.capabilities.agentActivityPublishing).toBe(false);
+        expect(reads).toBe(0);
+      }).pipe(
+        Effect.provide(
+          ServerEnvironment.layer.pipe(
+            Layer.provide(layerCountingSecretStore),
+            Layer.provide(ServerConfig.layerTest(process.cwd(), baseDir)),
+          ),
+        ),
+      );
+    }),
+  );
 });

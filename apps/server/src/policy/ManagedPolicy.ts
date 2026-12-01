@@ -193,10 +193,10 @@ const make = Effect.gen(function* () {
         Effect.flatMap((document) => fromDocument(path, withBuiltInSecurityLimits(document))),
       ),
     onNone: () =>
-      readManagedPolicy(
-        platform,
-        ManagedProviders.knownDriverLabels().map(({ driver }) => driver),
-      ).pipe(
+      readManagedPolicy(platform, [
+        ...ManagedProviders.knownDriverLabels().map(({ driver }) => driver),
+        "grok",
+      ]).pipe(
         Effect.flatMap((found) =>
           fromDocument(
             found?.source ?? BUILT_IN_SECURITY_POLICY_SOURCE,
